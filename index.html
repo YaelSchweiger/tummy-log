@@ -99,7 +99,20 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .chip[aria-pressed="true"] { background: var(--sel, var(--accent)); border-color: var(--sel, var(--accent)); color: var(--sel-fg, var(--accent-fg)); font-weight: 700; }
 .chips.small .chip { min-height: 40px; padding: 6px 12px; font-size: 0.95rem; flex: 0 1 auto; }
 
+/* Bristol type buttons: drawing, number, words */
+.types { display: grid; gap: 8px; }
+.type-btn {
+  display: grid; grid-template-columns: 88px 1fr; align-items: center; gap: 12px;
+  min-height: 60px; padding: 6px 12px 6px 6px; border-radius: 12px; text-align: left;
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--fg);
+}
+.type-btn svg { width: 88px; height: 44px; display: block; border-radius: 8px; background: #f3ece2; }
+.type-btn b { display: block; font-size: 1.05rem; }
+.type-btn span { display: block; font-size: 0.92rem; color: var(--muted); }
+.type-btn[aria-pressed="true"] { border: 3px solid var(--poop); padding: 4px 10px 4px 4px; background: var(--poop-soft); }
+.type-btn[aria-pressed="true"] span { color: var(--fg); }
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .seg .chip { font-size: 1.05rem; }
 /* Names as an even grid, so every name button is the same size */
 #person { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -217,6 +230,10 @@ label { font-weight: 400; font-size: 0.95rem; }
 .mark.wheat { background: var(--wheat-soft); color: var(--wheat); }
 .mark.poop { color: var(--fg); background: var(--tile); }
 .mark.poop.normal, .mark.poop.firm { background: color-mix(in srgb, var(--p-normal) 22%, transparent); }
+.mark.poop.b3, .mark.poop.b4, .mark.poop.b5 { background: color-mix(in srgb, var(--p-normal) 22%, transparent); }
+.mark.poop.b1, .mark.poop.b2 { background: color-mix(in srgb, var(--p-soft) 22%, transparent); }
+.mark.poop.b6 { background: color-mix(in srgb, var(--p-verysoft) 24%, transparent); }
+.mark.poop.b7 { background: color-mix(in srgb, var(--p-fluid) 26%, transparent); }
 .mark.poop.hard { background: color-mix(in srgb, var(--p-soft) 22%, transparent); }
 .mark.poop.soft { background: color-mix(in srgb, var(--p-normal) 22%, transparent); }
 .mark.poop.verysoft { background: color-mix(in srgb, var(--p-verysoft) 24%, transparent); }
@@ -231,6 +248,10 @@ label { font-weight: 400; font-size: 0.95rem; }
 .d.meal { background: currentColor; }
 .d.bites { background: linear-gradient(to top, currentColor 50%, transparent 50%); }
 .d.poop.normal, .d.poop.firm { background: var(--p-normal); }
+.d.poop.b3, .d.poop.b4, .d.poop.b5 { background: var(--p-normal); }
+.d.poop.b1, .d.poop.b2 { background: var(--p-soft); }
+.d.poop.b6 { background: var(--p-verysoft); }
+.d.poop.b7 { background: var(--p-fluid); }
 .d.poop.hard { background: var(--p-soft); }
 .d.poop.soft { background: var(--p-normal); }
 .d.poop.verysoft { background: var(--p-verysoft); }
@@ -354,7 +375,12 @@ label { font-weight: 400; font-size: 0.95rem; }
 
       <div class="card food poop-card">
         <h3><span class="emoji" aria-hidden="true">💩</span><span data-t="consistency"></span></h3>
-        <div class="chips" id="poop-type"></div>
+        <div class="types" id="poop-type"></div>
+      </div>
+
+      <div class="card food poop-card">
+        <h3><span class="emoji" aria-hidden="true">⚖️</span><span data-t="amountTitle"></span></h3>
+        <div class="seg seg3" id="poop-amount"></div>
       </div>
 
       <div class="card food poop-card">
@@ -445,7 +471,7 @@ const T = {
     editing: "Editing your entry", cancel: "Cancel", edit: "Edit",
     del: "Delete this entry", delSure: "Tap again to delete",
     addPoop: "Add poop for today", poopLogged: "Poop logged", poopEditing: "Editing poop",
-    type: "Please choose both (this is important for us)", consistency: "Please choose the consistency", normal: "Normal", hard: "Hard", firm: "Firm, in pieces", soft: "Soft but OK", verysoft: "Very soft", fluid: "Diarrhea",
+    type: "Please choose both (this is important for us)", normal: "Normal", hard: "Hard", firm: "Firm, in pieces", soft: "Soft but OK", verysoft: "Very soft", fluid: "Diarrhea",
     note: "Note (optional)", notePh: "Anything else?",
     poopAuto: "Already saved automatically. Tap Save when you're done.",
     entriesOf: "{name}'s entries", schoolEntries: "School's entries", yourEntries: "Your entries",
@@ -462,9 +488,15 @@ const T = {
     eventEmpty: "Type what happened first", eventHide: "Remove this button",
     lookTitle: "Please choose how it looked overall", lookOk: "Looks OK", lookOff: "Looks off",
     lookOkShort: "looks OK", lookOffShort: "looks off", noteOff: "What looked off? Please write a few words.",
-    help3: "Tap what fits, then tap Add this entry. For poop, always choose both: the consistency and how it looked. The note is optional.",
+    consistency: "Please choose the type", b1n: "Type 1", b2n: "Type 2", b3n: "Type 3", b4n: "Type 4", b5n: "Type 5", b6n: "Type 6", b7n: "Type 7",
+    b1d: "Separate hard lumps", b2d: "Sausage-shaped, lumpy", b3d: "Sausage with cracks, crumbly", b4d: "Sausage-shaped, smooth and soft",
+    b5d: "Soft blobs with clear edges", b6d: "Mushy, soft pieces with ragged edges", b7d: "Watery, no solid pieces",
+    b1: "Type 1 (hard lumps)", b2: "Type 2 (lumpy)", b3: "Type 3 (cracks)", b4: "Type 4 (smooth, soft)", b5: "Type 5 (soft blobs)", b6: "Type 6 (mushy)", b7: "Type 7 (watery)",
+    b1Short: "Type 1", b2Short: "Type 2", b3Short: "Type 3", b4Short: "Type 4", b5Short: "Type 5", b6Short: "Type 6", b7Short: "Type 7",
+    amountTitle: "How much?", little: "A little", medium: "Medium", lot: "A lot", pickAmount: "Please choose how much",
+    help3: "Tap what fits, then tap Add this entry. For poop, please always choose the type, how much, and how it looked. The note is optional.",
     pickLook: "Please choose how it looked overall",
-    pickPoop: "Please choose the consistency first",
+    pickPoop: "Please choose the type first",
     addEntry: "Add this entry", added: "Added ✓",
     issueOpen: "Got an issue? Tell us", issueLabel: "What happened, or what's not working?",
     issueWho: "Your message goes to the person who set up this app.",
@@ -506,7 +538,7 @@ const T = {
     editing: "Du bearbeitest deinen Eintrag", cancel: "Abbrechen", edit: "Bearbeiten",
     del: "Eintrag löschen", delSure: "Zum Löschen nochmal tippen",
     addPoop: "Stuhlgang für heute eintragen", poopLogged: "Stuhlgang eingetragen", poopEditing: "Stuhlgang bearbeiten",
-    type: "Bitte beides auswählen (das ist uns wichtig)", consistency: "Bitte die Konsistenz auswählen", normal: "Normal", hard: "Hart", firm: "Fest, in Stücken", soft: "Weich, aber okay", verysoft: "Sehr weich", fluid: "Durchfall",
+    type: "Bitte beides auswählen (das ist uns wichtig)", normal: "Normal", hard: "Hart", firm: "Fest, in Stücken", soft: "Weich, aber okay", verysoft: "Sehr weich", fluid: "Durchfall",
     note: "Notiz (optional)", notePh: "Sonst noch etwas?",
     poopAuto: "Schon automatisch gespeichert. Tippe auf Speichern, wenn du fertig bist.",
     entriesOf: "Einträge von {name}", schoolEntries: "Einträge der Schule", yourEntries: "Deine Einträge",
@@ -523,9 +555,15 @@ const T = {
     eventEmpty: "Bitte zuerst eintragen, was passiert ist", eventHide: "Diesen Knopf entfernen",
     lookTitle: "Bitte auswählen, wie er insgesamt aussah", lookOk: "Sieht okay aus", lookOff: "Sieht auffällig aus",
     lookOkShort: "sieht okay aus", lookOffShort: "auffällig", noteOff: "Was war auffällig? Bitte kurz beschreiben.",
-    help3: "Antippen, was passt, dann auf „Eintrag hinzufügen“. Beim Stuhlgang bitte immer beides wählen: die Konsistenz und wie er aussah. Die Notiz ist freiwillig.",
+    consistency: "Bitte den Typ auswählen", b1n: "Typ 1", b2n: "Typ 2", b3n: "Typ 3", b4n: "Typ 4", b5n: "Typ 5", b6n: "Typ 6", b7n: "Typ 7",
+    b1d: "Einzelne harte Kügelchen", b2d: "Wurstförmig, klumpig", b3d: "Wurstförmig, rissig und bröckelig", b4d: "Wurstförmig, glatt und weich",
+    b5d: "Weiche Klümpchen mit klaren Rändern", b6d: "Breiig, weiche Stücke mit unklaren Rändern", b7d: "Wässrig, ohne feste Stücke",
+    b1: "Typ 1 (harte Kügelchen)", b2: "Typ 2 (klumpig)", b3: "Typ 3 (rissig)", b4: "Typ 4 (glatt, weich)", b5: "Typ 5 (weiche Klümpchen)", b6: "Typ 6 (breiig)", b7: "Typ 7 (wässrig)",
+    b1Short: "Typ 1", b2Short: "Typ 2", b3Short: "Typ 3", b4Short: "Typ 4", b5Short: "Typ 5", b6Short: "Typ 6", b7Short: "Typ 7",
+    amountTitle: "Wie viel?", little: "Wenig", medium: "Mittel", lot: "Viel", pickAmount: "Bitte auswählen, wie viel",
+    help3: "Antippen, was passt, dann auf „Eintrag hinzufügen“. Beim Stuhlgang bitte immer Typ, Menge und Aussehen wählen. Die Notiz ist freiwillig.",
     pickLook: "Bitte auswählen, wie er insgesamt aussah",
-    pickPoop: "Bitte zuerst die Konsistenz wählen",
+    pickPoop: "Bitte zuerst den Typ wählen",
     addEntry: "Eintrag hinzufügen", added: "Hinzugefügt ✓",
     issueOpen: "Ein Problem? Sag uns Bescheid", issueLabel: "Was ist passiert oder was funktioniert nicht?",
     issueWho: "Deine Nachricht geht an die Person, die diese App eingerichtet hat.",
@@ -553,7 +591,19 @@ const T = {
 const PARTS = ["morning", "lunch", "afternoon", "evening", "night"];
 const AMOUNTS = ["bites", "meal", "other"];
 // A scale from hard to diarrhea; "normal" stays readable for entries made before the scale
-const POOP_TYPES = ["hard", "firm", "soft", "verysoft", "fluid"];
+const POOP_TYPES = ["b1", "b2", "b3", "b4", "b5", "b6", "b7"];  // Bristol scale. Old answers (hard, firm, normal, soft, verysoft, fluid) still show.
+const POOP_AMOUNTS = ["little", "medium", "lot"];
+// Simple drawings of the 7 Bristol types (drawn for this app)
+const B_FILL = 'fill="#7a4a22" stroke="#4f2e12" stroke-width="1.5"';
+const BRISTOL_SVG = {
+  b1: `<circle cx="16" cy="28" r="7" ${B_FILL}/><circle cx="33" cy="19" r="6.5" ${B_FILL}/><circle cx="50" cy="29" r="7" ${B_FILL}/><circle cx="67" cy="19" r="6" ${B_FILL}/><circle cx="84" cy="28" r="6.5" ${B_FILL}/>`,
+  b2: [14, 24, 34, 44, 54, 64, 74, 84].map((x, i) => `<circle cx="${x}" cy="${25 + (i % 2 ? -3 : 3)}" r="8.5" ${B_FILL}/>`).join(""),
+  b3: `<rect x="8" y="14" width="84" height="22" rx="11" ${B_FILL}/><path d="M24 15v7M36 35v-6M50 15v8M63 35v-7M76 15v6" stroke="#3a210c" stroke-width="2" stroke-linecap="round"/>`,
+  b4: `<path d="M10 32 C 28 8, 46 42, 66 22 S 88 16, 92 20" fill="none" stroke="#4f2e12" stroke-width="14" stroke-linecap="round"/><path d="M10 32 C 28 8, 46 42, 66 22 S 88 16, 92 20" fill="none" stroke="#7a4a22" stroke-width="11" stroke-linecap="round"/>`,
+  b5: `<ellipse cx="18" cy="28" rx="10" ry="6.5" ${B_FILL}/><ellipse cx="40" cy="20" rx="9" ry="6" ${B_FILL}/><ellipse cx="60" cy="30" rx="10" ry="6.5" ${B_FILL}/><ellipse cx="82" cy="21" rx="9" ry="6" ${B_FILL}/>`,
+  b6: `<path d="M8 30 l5 -8 l4 4 l6 -9 l5 6 l7 -7 l4 7 l8 -6 l3 8 l7 -5 l5 7 l6 -4 l4 7 l7 -2 l-3 7 l-9 3 l-8 -2 l-9 3 l-10 -3 l-9 3 l-8 -3 l-9 2 Z" fill="#94643a" stroke="#5e3a1a" stroke-width="1.2"/><circle cx="86" cy="18" r="3" fill="#94643a"/><circle cx="14" cy="16" r="2.5" fill="#94643a"/>`,
+  b7: `<path d="M6 30 C 14 22, 26 26, 36 23 S 58 21, 70 25 S 90 22, 94 29 C 90 36, 72 34, 60 37 S 30 38, 18 36 S 4 35, 6 30 Z" fill="#a8774a" opacity=".85"/><path d="M20 30 q8 -3 16 0 M50 31 q8 -3 16 0" stroke="#d9b78f" stroke-width="1.5" fill="none" stroke-linecap="round"/>`
+};
 const HOME_PEOPLE = ["anna", "sophie", "stefanie", "sandra", "mom", "dad"];
 
 function store(key, val) {
@@ -591,7 +641,7 @@ const newId = () => "e" + Date.now().toString(36) + (seq++).toString(36) + Math.
 function makeEntry(fields) {
   return {
     id: newId(), who: state.person, kind: "food", day: berlinDate(0), part: berlinPart(),
-    dairy: null, dairyOther: "", wheat: null, wheatOther: "", type: null, look: null, note: "", at: Date.now(),
+    dairy: null, dairyOther: "", wheat: null, wheatOther: "", type: null, amount: null, look: null, note: "", at: Date.now(),
     ...fields
   };
 }
@@ -645,7 +695,7 @@ function blankFood() {
   return { editId: null, editAt: null, day: berlinDate(0), otherOpen: false, part: berlinPart(), dairy: null, dairyOther: "", wheat: null, wheatOther: "" };
 }
 function blankPoop() {
-  return { editId: null, editAt: null, day: berlinDate(0), otherOpen: false, part: berlinPart(), type: null, look: null, note: "" };
+  return { editId: null, editAt: null, day: berlinDate(0), otherOpen: false, part: berlinPart(), type: null, amount: null, look: null, note: "" };
 }
 function blankEvent() {
   return { editId: null, editAt: null, day: berlinDate(0), otherOpen: false, part: berlinPart(), text: "" };
@@ -683,7 +733,8 @@ function normEntry(e) {
     id: String(e.id), who: e.who || "", kind: e.kind || "food", day: normDay(e.day), part: e.part || "morning",
     dairy: e.dairy || null, dairyOther: e.dairyOther ? String(e.dairyOther) : "",
     wheat: e.wheat || null, wheatOther: e.wheatOther ? String(e.wheatOther) : "",
-    type: e.type || null, look: e.look === "ok" || e.look === "off" ? e.look : null,
+    type: e.type || null, amount: POOP_AMOUNTS.includes(e.amount) ? e.amount : null,
+    look: e.look === "ok" || e.look === "off" ? e.look : null,
     note: e.note ? String(e.note) : "", at: Number(e.at) || 0
   };
 }
@@ -760,6 +811,22 @@ function connect() {
 const $ = (id) => document.getElementById(id);
 const t = (k) => T[state.lang][k] ?? k;
 
+// One button per Bristol type: drawing, "Type N", and the words
+function typeTiles(el, selected, onPick) {
+  el.innerHTML = "";
+  POOP_TYPES.forEach((k) => {
+    const b = document.createElement("button");
+    b.className = "type-btn";
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(k === selected));
+    b.innerHTML = `<svg viewBox="0 0 100 50" aria-hidden="true">${BRISTOL_SVG[k]}</svg><div><b></b><span></span></div>`;
+    b.querySelector("b").textContent = t(k + "n");
+    b.querySelector("span").textContent = t(k + "d");
+    b.addEventListener("click", () => onPick(k));
+    el.appendChild(b);
+  });
+}
+
 function chips(el, keys, selected, onPick, label = t) {
   el.innerHTML = "";
   keys.forEach((k) => {
@@ -801,7 +868,7 @@ function whenText(day, part) { return dayLabel(day) + " · " + t(part); }
 function amountText(a, other) { return a === "other" ? (other || t("other").replace("…", "")) : t(a); }
 function entryText(e) {
   if (e.kind === "event") return "📌 " + e.note;
-  if (e.kind === "poop") return t("poop") + (e.type ? ": " + t(e.type) : "") + (e.look ? " · " + t(e.look === "ok" ? "lookOkShort" : "lookOffShort") : "");
+  if (e.kind === "poop") return t("poop") + (e.type ? ": " + t(e.type) : "") + (e.amount ? " · " + t(e.amount) : "") + (e.look ? " · " + t(e.look === "ok" ? "lookOkShort" : "lookOffShort") : "");
   if (e.kind === "none") return t("noneEntry");
   return [e.dairy && t("dairy") + ": " + amountText(e.dairy, e.dairyOther),
           e.wheat && t("wheat") + ": " + amountText(e.wheat, e.wheatOther)].filter(Boolean).join(" · ");
@@ -898,7 +965,8 @@ function render() {
   $("poop-when-text").textContent = whenText(p.day, p.part);
   dayPicker($("poop-day"), $("poop-date"), p.day, p.otherOpen, (day, open) => { p.day = day; p.otherOpen = open; render(); });
   chips($("poop-part"), PARTS, p.part, (k) => { p.part = k; render(); });
-  chips($("poop-type"), POOP_TYPES, p.type, (k) => { p.type = p.type === k ? null : k; render(); });
+  typeTiles($("poop-type"), p.type, (k) => { p.type = p.type === k ? null : k; render(); });
+  chips($("poop-amount"), POOP_AMOUNTS, p.amount, (k) => { p.amount = p.amount === k ? null : k; render(); });
   chips($("poop-look"), ["ok", "off"], p.look, (k) => {
     p.look = p.look === k ? null : k;
     render();
@@ -1163,7 +1231,7 @@ function startEdit(e) {
   disarmDelete();
   if (e.kind === "poop") {
     state.tab = "poop";
-    state.poop = { editId: e.id, editAt: e.at || Date.now(), day: e.day, otherOpen: false, part: e.part, type: e.type || null, look: e.look || null, note: e.note || "" };
+    state.poop = { editId: e.id, editAt: e.at || Date.now(), day: e.day, otherOpen: false, part: e.part, type: e.type || null, amount: e.amount || null, look: e.look || null, note: e.note || "" };
     $("poop-when-pick").hidden = false;
     render();
     $("poop-edit-bar").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1315,8 +1383,9 @@ $("poop-save").addEventListener("click", () => {
   if (needWho()) return;
   const p = state.poop;
   if (!p.type) { toast(t("pickPoop")); return; }
+  if (!p.amount) { toast(t("pickAmount")); return; }
   if (!p.look) { toast(t("pickLook")); return; }
-  const fields = { kind: "poop", day: p.day, part: p.part, type: p.type, look: p.look, note: p.note.trim() };
+  const fields = { kind: "poop", day: p.day, part: p.part, type: p.type, amount: p.amount, look: p.look, note: p.note.trim() };
   api.put(p.editId ? makeEntry({ ...fields, id: p.editId, at: p.editAt }) : makeEntry(fields));
   if (!p.editId) markAdded("poop");
   state.poop = blankPoop();

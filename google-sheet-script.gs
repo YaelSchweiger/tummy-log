@@ -3,7 +3,7 @@
 // (Execute as: Me, Who has access: Anyone).
 
 const ENTRY_COLS = ["id", "device", "who", "kind", "day", "part", "dairy", "dairyOther",
-                    "wheat", "wheatOther", "type", "note", "at", "look"];
+                    "wheat", "wheatOther", "type", "note", "at", "look", "amount"];
 const ISSUE_COLS = ["id", "who", "day", "text", "at"];
 
 function sheet_(name, cols) {

@@ -426,6 +426,7 @@ label { font-weight: 400; font-size: 0.95rem; }
 
     <section class="view" aria-labelledby="log-h">
       <h2 id="log-h"></h2>
+      <div class="seg" id="log-switch"></div>
       <ul class="log" id="log"></ul>
     </section>
 
@@ -475,6 +476,7 @@ const T = {
     note: "Note (optional)", notePh: "Anything else?",
     poopAuto: "Already saved automatically. Tap Save when you're done.",
     entriesOf: "{name}'s entries", schoolEntries: "School's entries", yourEntries: "Your entries",
+    showMine: "My logs", showAll: "All logs", allEntries: "All logs, from everyone",
     pickWhoList: "Tap who's reporting above to see your entries.",
     example: "Example",
     pickWho: "First tap who's reporting", pickFood: "Tap how much dairy or wheat",
@@ -542,6 +544,7 @@ const T = {
     note: "Notiz (optional)", notePh: "Sonst noch etwas?",
     poopAuto: "Schon automatisch gespeichert. Tippe auf Speichern, wenn du fertig bist.",
     entriesOf: "Einträge von {name}", schoolEntries: "Einträge der Schule", yourEntries: "Deine Einträge",
+    showMine: "Meine Einträge", showAll: "Alle Einträge", allEntries: "Alle Einträge, von allen",
     pickWhoList: "Wähle oben, wer einträgt, um deine Einträge zu sehen.",
     example: "Beispiel",
     pickWho: "Bitte zuerst wählen, wer einträgt", pickFood: "Bitte Menge für Milch oder Weizen wählen",
@@ -1049,17 +1052,24 @@ function afterNote(id, kind, editing) {
 }
 
 // Only this person's own entries, newest first, each with Edit
+// Bottom list: this phone's entries, or everyone's (switch above the list)
 function renderLog() {
   const ul = $("log");
   ul.innerHTML = "";
   const who = state.person;
-  $("log-h").textContent = !who ? t("yourEntries")
+  const all = store("logAll") === "1";
+  chips($("log-switch"), ["showMine", "showAll"], all ? "showAll" : "showMine", (k) => {
+    store("logAll", k === "showAll" ? "1" : "0");
+    renderLog();
+  });
+  $("log-h").textContent = all ? t("allEntries")
+    : !who ? t("yourEntries")
     : who === "school" ? t("schoolEntries")
     : t("entriesOf").replace("{name}", whoName(who));
-  if (!who) { ul.innerHTML = `<li class="empty">${t("pickWhoList")}</li>`; return; }
-  const mine = myEntries().sort((a, b) => byTime(b, a));
-  if (!mine.length) { ul.innerHTML = `<li class="empty">${t("empty")}</li>`; return; }
-  mine.forEach((e) => {
+  if (!all && !who) { ul.innerHTML = `<li class="empty">${t("pickWhoList")}</li>`; return; }
+  const list = (all ? allEntries().slice() : myEntries()).sort((a, b) => byTime(b, a));
+  if (!list.length) { ul.innerHTML = `<li class="empty">${t("empty")}</li>`; return; }
+  list.forEach((e) => {
     const li = document.createElement("li");
     const dot = document.createElement("span");
     dot.className = "dot" + (e.kind === "poop" ? " poop" : e.kind === "none" ? " none" : e.kind === "event" ? " event" : "");
@@ -1071,13 +1081,20 @@ function renderLog() {
       tag.className = "tag"; tag.textContent = t("example");
       main.appendChild(tag);
     }
-    const edit = document.createElement("button");
-    edit.className = "link edit"; edit.textContent = t("edit");
-    edit.addEventListener("click", () => startEdit(e));
     const meta = document.createElement("div");
     meta.className = "meta";
-    meta.textContent = whenText(e.day, e.part) + (e.note && e.kind !== "event" ? " · " + e.note : "");
-    li.append(dot, main, edit, meta);
+    meta.textContent = whenText(e.day, e.part) + (all ? " · " + whoName(e.who) : "") + (e.note && e.kind !== "event" ? " · " + e.note : "");
+    // Only entries made on this phone can be changed
+    if (mine.has(e.id)) {
+      const edit = document.createElement("button");
+      edit.className = "link edit"; edit.textContent = t("edit");
+      edit.addEventListener("click", () => startEdit(e));
+      li.append(dot, main, edit, meta);
+    } else {
+      li.style.gridTemplateColumns = "10px 1fr";
+      meta.style.gridColumn = "2";
+      li.append(dot, main, meta);
+    }
     ul.appendChild(li);
   });
 }
